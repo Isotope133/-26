@@ -57,7 +57,7 @@ public class player : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        if ((theColor == "fire" || theColor == "water" || theColor == "grass") && loadedCardName != cardName)
+        if ((theColor == "fire" || theColor == "water" || theColor == "grass") && (loadedCardName != cardName || GetComponent<Image>().sprite == null))
         {
             GetComponent<Image>().sprite = Resources.Load<Sprite>(cardName);
             GetComponent<Image>().color = new Vector4(1, 1, 1, 1);

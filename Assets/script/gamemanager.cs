@@ -83,7 +83,8 @@ public class gamemanager : MonoBehaviour
         }
         if (state == gamestate.start)
         {
-            text.text = GameSettings.Pick("Play Phase", "出牌阶段");
+            int chosen = fire + water + grass;
+            text.text = GameSettings.Pick("Play ", "出牌 ") + chosen + "/3";
             if ((fire + water + grass == 3) && magicNum == 0)//玩家把三张牌选满
             {
                 canStart = true;
@@ -214,7 +215,7 @@ public class gamemanager : MonoBehaviour
     {
         showingAttack = true;
         image.GetComponent<Image>().color = color;
-        var pause = new WaitForSecondsRealtime(0.42f);
+        Vector3 normalScale = chainText.rectTransform.localScale;
         if (win == lose)
         {
             state2 = gamestate2.draw;
@@ -232,24 +233,24 @@ public class gamemanager : MonoBehaviour
             string side = playerWon ? GameSettings.Pick("Player","玩家") : GameSettings.Pick("Enemy","敌方");
             string formula = (remaining + shieldUsed - fireBonus).ToString();
             chainText.text = side + GameSettings.Pick(" attack: ","攻击：") + formula;
-            yield return pause;
+            yield return PulseResult(normalScale);
             if (fireBonus != 0)
             {
                 formula += " + " + fireBonus;
                 chainText.text = GameSettings.Pick("Fire chain: ", "火焰连锁：") + formula;
-                yield return pause;
+                yield return PulseResult(normalScale);
             }
             if (shieldUsed != 0)
             {
                 formula += " - " + shieldUsed;
                 chainText.text = GameSettings.Pick("Shield: ", "护盾：") + formula;
-                yield return pause;
+                yield return PulseResult(normalScale);
             }
             if (extra != 0)
             {
                 formula += " + " + extra;
                 chainText.text = GameSettings.Pick("Double attack: ", "额外攻击：") + formula;
-                yield return pause;
+                yield return PulseResult(normalScale);
             }
             if (beiLv != 1) formula = "(" + formula + ") x " + beiLv;
             int damage = (remaining + extra) * beiLv;
@@ -257,10 +258,23 @@ public class gamemanager : MonoBehaviour
             if (playerWon) enemylife -= damage;
             else playerlife -= damage;
         }
-        yield return pause;
+        yield return PulseResult(normalScale);
         showingAttack = false;
     }
 
+    IEnumerator PulseResult(Vector3 normalScale)
+    {
+        const float duration = 0.42f;
+        float elapsed = 0f;
+        while (elapsed < duration)
+        {
+            float pulse = Mathf.Sin(Mathf.PI * Mathf.Clamp01(elapsed / 0.19f));
+            chainText.rectTransform.localScale = normalScale * (1f + 0.08f * pulse);
+            yield return null;
+            elapsed += Time.unscaledDeltaTime;
+        }
+        chainText.rectTransform.localScale = normalScale;
+    }
     public void enemy()//骰三个十二面骰
     {
         if(state == gamestate.playing)
@@ -351,32 +365,32 @@ public class gamemanager : MonoBehaviour
         {
             if (water == 2)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: Give yourself up to 2 defend marks, each marks can decrease enemy 1 damage per turn.", "获得 2 层护盾，每层抵消 1 点伤害。");
+                chainText.text = GameSettings.Pick("2 Water · +2 shield", "双水 · 护盾 +2");
                 image.GetComponent<Image>().color = color;
             }
             if (water == 3)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: Give yourself up to 1 heal mark, each marks healing 1 life per turn", "获得 1 层治疗印记，每回合恢复 1 点生命。");
+                chainText.text = GameSettings.Pick("3 Water · +1 healing mark", "三水 · 治疗 +1／回合");
                 image.GetComponent<Image>().color = color;
             }
             if (grass == 2)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: Give enemy up to 1 burn mark, each marks will make 1 damage per turn", "给予敌方 1 层灼烧，每回合造成 1 点伤害。");
+                chainText.text = GameSettings.Pick("2 Grass · +1 burn mark", "双草 · 灼烧 +1／回合");
                 image.GetComponent<Image>().color = color;
             }
             if (grass == 3)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: Clean all the marks from the borad, each marks you clean can give your enemy 1 damage.", "清除场上所有印记，每清除一层对敌方造成 1 点伤害。");
+                chainText.text = GameSettings.Pick("3 Grass · Clear marks for 1 damage each", "三草 · 清除印记，每层造成 1 伤害");
                 image.GetComponent<Image>().color = color;
             }
             if (fire == 2)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: If you win, the total damage +1 until end of this turn.", "本轮获胜时，伤害 +1。");
+                chainText.text = GameSettings.Pick("2 Fire · +1 damage on win", "双火 · 胜时伤害 +1");
                 image.GetComponent<Image>().color = color;
             }
             if (fire == 3)
             {
-                chainText.text = GameSettings.Pick("Chain Effect: If you win, the total damage +3 until end of this turn.", "本轮获胜时，伤害 +3。");
+                chainText.text = GameSettings.Pick("3 Fire · +3 damage on win", "三火 · 胜时伤害 +3");
                 image.GetComponent<Image>().color = color;
             }
             if (fire <= 1 && water <= 1 && grass <= 1)

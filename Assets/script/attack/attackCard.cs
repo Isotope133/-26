@@ -148,7 +148,7 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
             {
                 if (isChoose == false)//出牌
                 {
-                    if (gamemanager.canStart == false)
+                    if (gamemanager.fire + gamemanager.water + gamemanager.grass < 3)
                     {
                         createCard.createNumber++;
                         playerChoice();
@@ -201,14 +201,30 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         
 
     }
+    Vector3 restingScale;
+    float hoverScale = 1f;
+
+    void Awake()
+    {
+        restingScale = transform.localScale;
+    }
+
+    void LateUpdate()
+    {
+        float selectedScale = isChoose ? 0.04f : 0f;
+        var target = restingScale * (hoverScale + selectedScale);
+        transform.localScale = Vector3.Lerp(transform.localScale, target,
+            1f - Mathf.Exp(-20f * Time.unscaledDeltaTime));
+    }
+
     public void OnPointerExit(PointerEventData eventData)
     {
-        transform.localScale = new Vector3(1, 1);
+        hoverScale = 1f;
         GetComponent<SortingGroup>().sortingOrder = 0;
     }
     public void OnPointerEnter(PointerEventData pointerEventData)
     {
-        transform.localScale = new Vector3(1.3f, 1.3f);
+        hoverScale = 1.14f;
         GetComponent<SortingGroup>().sortingOrder = 1;
     }
 }
