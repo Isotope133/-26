@@ -1,0 +1,12 @@
+Fighter,Slash,No effect,无额外效果。
+Fighter,DoubleAttack,If you win this card make damage twice at end.,本轮获胜时，此牌造成两次伤害。
+Fighter,Rush,No effect,无额外效果。
+Fighter,DragonSlash,All of your cards' attack point + 1.,所有己方卡牌的攻击力 +1。
+Witcher,SlashF,No effect,无额外效果。
+Witcher,Shield,The enemy card that face this card attack point become 0.,与此牌对位的敌方卡牌攻击力变为 0。
+Witcher,WitchBolt,Enemy's life - 2.,敌方生命值 −2。
+Witcher,FireBall,Give your enemy up to 1 burn marks.,给予敌方 1 层灼烧印记。
+Paladin,SlashH,No effect,无额外效果。
+Paladin,ShieldAttack,The enemy card that face this card attack point -1.,与此牌对位的敌方卡牌攻击力 −1。
+Paladin,LayOnHand,Your life point +2.,己方生命值 +2。
+Paladin,DivineStrike,All of your enemy's cards' attack point - 1.,所有敌方卡牌的攻击力 −1。
