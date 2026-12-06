@@ -16,9 +16,6 @@ public class player : MonoBehaviour
     public string single;
     public string cardName;
     public GameObject anim;
-    bool canA;
-    GameObject theA;
-    float t;
     string loadedCardName;
 
     public bool IsAvailable => string.IsNullOrEmpty(theColor) || theColor == "1";
@@ -82,10 +79,6 @@ public class player : MonoBehaviour
             GetComponent<Image>().color = new Vector4(1, 1, 1, 1);
             loadedCardName = cardName;
         }
-        if (gamemanager.state == gamemanager.gamestate.playing)
-        {
-            compare();
-        }
         if (gamemanager.state == gamemanager.gamestate.beforeStart)
         {
             if (gameObject.name == "player1")
@@ -103,80 +96,5 @@ public class player : MonoBehaviour
             canGoOn = true;
             
         }
-        if (gamemanager.state == gamemanager.gamestate.animation)
-        {
-            
-            GetComponent<Image>().color = new Vector4(1, 1, 1, 0);
-            t = 2;
-
-
-            if (canA == false)
-            {
-                theA = Instantiate(anim, transform);
-                theA.GetComponent<Image>().sprite = GetComponent<Image>().sprite;
-                canA = true;
-                
-            }
-            t -= Time.deltaTime;
-            if (t <= 0)
-            {
-                
-            }
-            
-
-
-        }
-        if (gamemanager.state == gamemanager.gamestate.end)
-        {
-            
-            Destroy(theA);
-            t = 1;
-            canA = false;
-            GetComponent<Image>().color = new Vector4(1, 1, 1, 1);
-        }
-    }
-
-    void compare()
-    {
-        if (canGoOn == true)
-        {
-            if (theColor == "fire" && enemy.GetComponent<enemy>().color == "water")
-            {
-                gamemanager.lose++;
-                print("1111");
-                canGoOn = false;
-            }
-            if (theColor == "water" && enemy.GetComponent<enemy>().color == "grass")
-            {
-                gamemanager.lose++;
-                print("1111");
-                canGoOn = false;
-            }
-            if (theColor == "grass" && enemy.GetComponent<enemy>().color == "water")
-            {
-                gamemanager.win++;
-                print("1111");
-                canGoOn = false;
-            }
-            if (theColor == "fire" && enemy.GetComponent<enemy>().color == "grass")
-            {
-                gamemanager.win++;
-                print("1111");
-                canGoOn = false;
-            }
-            if (theColor == "water" && enemy.GetComponent<enemy>().color == "fire")
-            {
-                gamemanager.win++;
-                print("1111");
-                canGoOn = false;
-            }
-            if (theColor == "grass" && enemy.GetComponent<enemy>().color == "fire")
-            {
-                gamemanager.lose++;
-                print("1111");
-                canGoOn = false;
-            }
-        }
-        
     }
 }

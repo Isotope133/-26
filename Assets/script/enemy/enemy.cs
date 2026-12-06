@@ -14,8 +14,8 @@ public class enemy : MonoBehaviour
     public number number;
     public int ATK;
     public GameObject anim;
-    bool canA,atkcheck;
-    GameObject theA;
+    bool atkcheck;
+
     public TextMeshProUGUI TextAtk;
     // Start is called before the first frame update
     void Start()
@@ -71,28 +71,9 @@ public class enemy : MonoBehaviour
                 enemy3();
             }
         }
-        if (gamemanager.state == gamemanager.gamestate.animation)
-        {
-            GetComponent<Image>().color = new Vector4(1, 1, 1, 0);
-           
-            if (canA == false)
-            {
-
-                theA = Instantiate(anim, transform);
-                theA.GetComponent<Image>().sprite = GetComponent<Image>().sprite;
-                
-                canA = true;
-            }
-        }
-        if (gamemanager.state == gamemanager.gamestate.end)
-        {
-            Destroy(theA);
-            canA = false;
-            GetComponent<Image>().color = new Vector4(1, 1, 1, 1);
-        }
         if (gamemanager.state == gamemanager.gamestate.beforeStart)
         {
-            Destroy(theA);
+
             color = null;
             this.GetComponent<Image>().color = new Vector4(1,1, 1, 0);
             canGoOn = true;

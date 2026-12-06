@@ -44,7 +44,7 @@ public class tutorial : MonoBehaviour
             if(gamemanager.c3)
             {
                 gameObject.SetActive(true);
-                text.text = GameSettings.Pick("This phase will enter the battle phase. During this phase, the victory or defeat between each pair of opposing cards will be determined. The side with more advantageous counter relationships will win. After winning, each card's attack power will be used to deal damage to the opponent. Don't worry, you can still resolve your chain effects. Close this tutorial to enter the battle automatically.", "战斗阶段：三组对位分别比较克制关系，占优组数更多的一方获胜。胜方根据卡牌攻击力造成伤害，连锁效果也会结算。关闭教程后将自动开始战斗。");
+                text.text = GameSettings.Pick("Cards clash in order I, II, III. Win more lanes to strike with your combined attack. Add fire and extra attacks, multiply, then subtract shield. On a tie both sides lose 1 HP.", "三组按 I、II、III 交锋。赢得更多对位的一方用三张牌的总攻击出击：加上火焰和额外攻击，再翻倍（如有），最后扣除护盾。平局双方各失去 1 点生命。");
             }
            
         }

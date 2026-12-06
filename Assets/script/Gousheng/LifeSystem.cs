@@ -14,6 +14,44 @@ public class LifeSystem : MonoBehaviour
     public Sprite Win; // 胜利状态下的头像
     public Sprite Dead; // 似了的头像
 
+    TextMeshProUGUI hitLabel;
+
+    public void ShowHit(int damage)
+    {
+        if (hitLabel == null)
+        {
+            var obj = new GameObject("Hit amount", typeof(RectTransform), typeof(TextMeshProUGUI));
+            hitLabel = obj.GetComponent<TextMeshProUGUI>();
+            hitLabel.rectTransform.SetParent(Ugui.rectTransform, false);
+            hitLabel.rectTransform.anchorMin = hitLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
+            hitLabel.rectTransform.sizeDelta = new Vector2(Ugui.fontSize * 5f, Ugui.fontSize * 1.8f);
+            hitLabel.font = Ugui.font;
+            hitLabel.fontSize = Ugui.fontSize * 1.35f;
+            hitLabel.fontStyle = FontStyles.Bold;
+            hitLabel.alignment = TextAlignmentOptions.Center;
+            hitLabel.raycastTarget = false;
+            var shadow = obj.AddComponent<Shadow>();
+            shadow.effectColor = new Color(0.12f, 0.05f, 0.04f, 0.9f);
+            shadow.effectDistance = new Vector2(1f, -2f);
+        }
+        StopAllCoroutines();
+        hitLabel.text = damage == 0 ? "0" : "-" + damage;
+        hitLabel.color = damage == 0 ? new Color32(165, 218, 245, 255) : new Color32(255, 157, 114, 255);
+        StartCoroutine(FloatHit());
+    }
+
+    IEnumerator FloatHit()
+    {
+        hitLabel.gameObject.SetActive(true);
+        for (float t = 0; t < 1f; t += Time.unscaledDeltaTime / 0.72f)
+        {
+            hitLabel.alpha = 1f - Mathf.SmoothStep(0, 1, (t - 0.6f) / 0.4f);
+            hitLabel.rectTransform.anchoredPosition = Vector2.up * Ugui.fontSize * (0.55f + t * 0.8f);
+            hitLabel.rectTransform.localScale = Vector3.one * (1f + 0.22f * (1f - Mathf.Clamp01(t * 4f)));
+            yield return null;
+        }
+        hitLabel.gameObject.SetActive(false);
+    }
     private void Update()
     {
 

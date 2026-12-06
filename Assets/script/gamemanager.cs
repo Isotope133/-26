@@ -182,33 +182,80 @@ public class gamemanager : MonoBehaviour
             }
         }
     }
+    LifeSystem[] lifeDisplays;
+    void ShowHit(string targetTag, int amount)
+    {
+        if (lifeDisplays == null) lifeDisplays = FindObjectsOfType<LifeSystem>();
+        foreach (var display in lifeDisplays)
+            if (display.GM == this && display.CompareTag(targetTag)) display.ShowHit(amount);
+    }
+
     bool showingAttack;
     public bool CanLeaveBattleEnd => !canDamage && !showingAttack;
     int shieldUsed;
 
-    // 在同一次结算中读取三张牌并消耗护盾，避免依赖各脚本的更新顺序。
+    public void BeginClashes()
+    {
+        if (state != gamestate.singlePhase) return;
+        state = gamestate.animation;
+        StartCoroutine(PlayClashes());
+    }
+
+    IEnumerator PlayClashes()
+    {
+        win = lose = 0;
+        image.GetComponent<Image>().color = color;
+        yield return Clash(player1, enemy1, "I");
+        yield return Clash(player2, enemy2, "II");
+        yield return Clash(player3, enemy3, "III");
+        state = grass == 3 || enemyGrass == 3 ? gamestate.chain1 : gamestate.chain2;
+    }
+
+    IEnumerator Clash(GameObject ally, GameObject foe, string numeral)
+    {
+        Transform a = ally.transform, b = foe.transform;
+        Vector3 homeA = a.position, homeB = b.position;
+        int result = BattleRules.Compare(ally.GetComponent<player>().theColor, foe.GetComponent<enemy>().color);
+        chainText.text = numeral;
+        const float impact = 0.24f;
+        const float duration = 0.65f;
+        bool scored = false;
+        for (float t = 0; ; t += Time.unscaledDeltaTime)
+        {
+            float reach = t < impact ? Mathf.SmoothStep(0, 1, t / impact)
+                : 1 - Mathf.SmoothStep(0, 1, (t - impact) / 0.22f);
+            a.position = Vector3.Lerp(homeA, homeB, reach * (result < 0 ? 0.12f : 0.36f));
+            b.position = Vector3.Lerp(homeB, homeA, reach * (result > 0 ? 0.12f : 0.36f));
+            if (!scored && t >= impact)
+            {
+                scored = true;
+                if (result > 0) win++;
+                if (result < 0) lose++;
+                string outcome = result == 0 ? GameSettings.Pick("Tie", "平手")
+                    : result > 0 ? GameSettings.Pick("Player wins", "我方胜") : GameSettings.Pick("Enemy wins", "敌方胜");
+                chainText.text = numeral + "   " + outcome + "   " + win + " : " + lose;
+            }
+            if (t >= duration) break;
+            yield return null;
+        }
+        a.position = homeA;
+        b.position = homeB;
+    }
+
     public void PrepareAttack(ref int shield, ref int enemyShield)
     {
         pDamage();
         eDamage();
         doubleattack = ExtraAttack(player1) + ExtraAttack(player2) + ExtraAttack(player3);
-        shieldUsed = 0;
-        if (win > lose) shieldUsed = Absorb(ref playerDamage, ref enemyShield);
-        if (lose > win) shieldUsed = Absorb(ref enemyDamage, ref shield);
+        int before = win > lose ? enemyShield : shield;
+        if (win > lose) playerDamage = BattleRules.ResolveHit(playerDamage, doubleattack, beiLv, ref enemyShield);
+        if (lose > win) enemyDamage = BattleRules.ResolveHit(enemyDamage, 0, beiLv, ref shield);
+        shieldUsed = before - (win > lose ? enemyShield : shield);
     }
-
     static int ExtraAttack(GameObject slot)
     {
         var card = slot.GetComponent<Single>();
         return card.single == "DoubleAttack(Clone)" ? card.ATK : 0;
-    }
-
-    static int Absorb(ref int damage, ref int shield)
-    {
-        int used = Mathf.Min(Mathf.Max(0, damage), Mathf.Max(0, shield));
-        damage -= used;
-        shield -= used;
-        return used;
     }
 
     IEnumerator ShowAttack()
@@ -220,6 +267,8 @@ public class gamemanager : MonoBehaviour
         {
             state2 = gamestate2.draw;
             chainText.text = GameSettings.Pick("Draw: both sides lose <b>1</b> HP", "平局：双方各失去 <b>1</b> 点生命");
+            ShowHit("Playerlife", 1);
+            ShowHit("Enemylife", 1);
             playerlife--;
             enemylife--;
         }
@@ -227,38 +276,16 @@ public class gamemanager : MonoBehaviour
         {
             bool playerWon = win > lose;
             state2 = playerWon ? gamestate2.win : gamestate2.lose;
-            int remaining = playerWon ? playerDamage : enemyDamage;
-            int fireBonus = BattleRules.CalculateDamage(0, playerWon ? fire : enemyFire);
-            int extra = playerWon ? doubleattack : 0;
-            string side = playerWon ? GameSettings.Pick("Player","玩家") : GameSettings.Pick("Enemy","敌方");
-            string formula = (remaining + shieldUsed - fireBonus).ToString();
-            chainText.text = side + GameSettings.Pick(" attack: ","攻击：") + formula;
-            yield return PulseResult(normalScale);
-            if (fireBonus != 0)
-            {
-                formula += " + " + fireBonus;
-                chainText.text = GameSettings.Pick("Fire chain: ", "火焰连锁：") + formula;
-                yield return PulseResult(normalScale);
-            }
-            if (shieldUsed != 0)
-            {
-                formula += " - " + shieldUsed;
-                chainText.text = GameSettings.Pick("Shield: ", "护盾：") + formula;
-                yield return PulseResult(normalScale);
-            }
-            if (extra != 0)
-            {
-                formula += " + " + extra;
-                chainText.text = GameSettings.Pick("Double attack: ", "额外攻击：") + formula;
-                yield return PulseResult(normalScale);
-            }
-            if (beiLv != 1) formula = "(" + formula + ") x " + beiLv;
-            int damage = (remaining + extra) * beiLv;
-            chainText.text = side + GameSettings.Pick(" hits: ","造成伤害：") + formula + " = <size=125%><b>" + damage + "</b></size>";
+            int damage = playerWon ? playerDamage : enemyDamage;
+            string target = playerWon ? GameSettings.Pick("Enemy", "敌方") : GameSettings.Pick("Player", "我方");
+            string block = shieldUsed > 0 ? GameSettings.Pick("Blocked ", "护盾抵消 ") + shieldUsed + "   " : "";
+            chainText.text = block + target + "  <size=125%><b>" + (damage > 0 ? "-" : "") + damage + "</b></size> HP";
             if (playerWon) enemylife -= damage;
             else playerlife -= damage;
+            ShowHit(playerWon ? "Enemylife" : "Playerlife", damage);
         }
         yield return PulseResult(normalScale);
+        yield return new WaitForSecondsRealtime(0.35f);
         showingAttack = false;
     }
 
