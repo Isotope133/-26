@@ -219,7 +219,7 @@ public class gamemanager : MonoBehaviour
         if (win == lose)
         {
             state2 = gamestate2.draw;
-            chainText.text = GameSettings.Pick("Draw: both sides lose 1 HP", "平局：双方各失去 1 点生命");
+            chainText.text = GameSettings.Pick("Draw: both sides lose <b>1</b> HP", "平局：双方各失去 <b>1</b> 点生命");
             playerlife--;
             enemylife--;
         }
@@ -254,7 +254,7 @@ public class gamemanager : MonoBehaviour
             }
             if (beiLv != 1) formula = "(" + formula + ") x " + beiLv;
             int damage = (remaining + extra) * beiLv;
-            chainText.text = side + GameSettings.Pick(" hits: ","造成伤害：") + formula + " = " + damage;
+            chainText.text = side + GameSettings.Pick(" hits: ","造成伤害：") + formula + " = <size=125%><b>" + damage + "</b></size>";
             if (playerWon) enemylife -= damage;
             else playerlife -= damage;
         }

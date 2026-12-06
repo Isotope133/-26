@@ -33,12 +33,19 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         createCard = position.GetComponent<createCard>();
         color = GetComponent<Image>().color;
         text=transform.GetChild(0).GetComponent<TextMeshProUGUI>();
-        text.text = null;
-        
-        
- 
+        slots = new[] { player1.GetComponent<player>(), player2.GetComponent<player>(), player3.GetComponent<player>() };
+        text.text = string.Empty;
+        text.raycastTarget = false;
+        text.enableWordWrapping = false;
+        text.alignment = TextAlignmentOptions.Center;
+        text.fontStyle |= FontStyles.Bold;
+        text.rectTransform.SetSizeWithCurrentAnchors(RectTransform.Axis.Horizontal, text.fontSize * 2.5f);
+        Canvas canvas = text.canvas.rootCanvas;
+        Camera camera = canvas.worldCamera;
+        Quaternion facing = canvas.renderMode == RenderMode.ScreenSpaceOverlay || camera == null
+            ? canvas.transform.rotation : camera.transform.rotation;
+        text.rectTransform.rotation = facing * Quaternion.Euler(0f, 0f, Mathf.Atan(0.35f) * Mathf.Rad2Deg);
     }
-
     // Update is called once per frame
     void Update()
     {
@@ -63,53 +70,43 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
 
         }
     }
-    void playerChoice()//按一二三号位的顺序填入玩家选中的牌
-    {
-        if (player1.GetComponent<player>().theColor == null)
-        {
-            player1.GetComponent<player>().theColor = gameObject.tag.ToString();
-            card = player1;
-            string[] cn = gameObject.name.ToString().Split('(');
-            card.GetComponent<player>().cardName = cn[0];
-            if(player2.GetComponent<player>().theColor == "1")
-            {
-                player2.GetComponent<player>().theColor = null;
-            }
-            text.text = ("1");
-        }
-        else if (player2.GetComponent<player>().theColor == null)
-        {
-            player2.GetComponent<player>().theColor = gameObject.tag.ToString();
-            card = player2;
-            string[] cn = gameObject.name.ToString().Split('(');
-            card.GetComponent<player>().cardName = cn[0];
-            if (player3.GetComponent<player>().theColor == "1")
-            {
-                player3.GetComponent<player>().theColor = null;
-            }
-            text.text = ("2");
-        }
-        else if (player3.GetComponent<player>().theColor == null)
-        {
-            player3.GetComponent<player>().theColor = gameObject.tag.ToString();
-            card = player3;
-            string[] cn = gameObject.name.ToString().Split('(');
-            card.GetComponent<player>().cardName = cn[0];
-            text.text = ("3");
-        }
+    player[] slots;
+    static readonly string[] SlotLabels = { "I", "II", "III" };
 
-    }
-
-    void chehui()//再次点击撤回选中的牌
+    void ToggleSelection()
     {
-        if(card != null)
+        if (isChoose)
         {
-            card.GetComponent<Image>().color = new Vector4(1, 1,1,0);
-            card.GetComponent<Image>().sprite = null;
-            card.GetComponent<player>().theColor = null;
+            card.GetComponent<player>().ClearSelection();
             card = null;
-            text.text = null;
+            text.text = string.Empty;
+            isChoose = false;
+            createCard.createNumber--;
         }
+        else
+        {
+            int index = System.Array.FindIndex(slots, slot => slot.IsAvailable);
+            if (index < 0) return;
+
+            player slot = slots[index];
+            slot.AssignSelection(tag, name.Split('(')[0], GetComponent<Image>().sprite);
+            card = slot.gameObject;
+            text.text = SlotLabels[index];
+            isChoose = true;
+            createCard.createNumber++;
+        }
+
+        gamemanager.fire = gamemanager.water = gamemanager.grass = 0;
+        foreach (player slot in slots)
+        {
+            switch (slot.theColor)
+            {
+                case "fire": gamemanager.fire++; break;
+                case "water": gamemanager.water++; break;
+                case "grass": gamemanager.grass++; break;
+            }
+        }
+        gamemanager.canStart = gamemanager.fire + gamemanager.water + gamemanager.grass == 3 && gamemanager.magicNum == 0;
     }
     public void OnPointerClick(PointerEventData eventData)
     {
@@ -146,61 +143,11 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
 
             if (gamemanager.state == gamemanager.gamestate.start)//出牌阶段
             {
-                if (isChoose == false)//出牌
-                {
-                    if (gamemanager.fire + gamemanager.water + gamemanager.grass < 3)
-                    {
-                        createCard.createNumber++;
-                        playerChoice();
-                        if (this.gameObject.tag == "fire")
-                        {
-
-                            gamemanager.fire++;
-                        }
-
-                        if (gameObject.tag == "water")
-                        {
-
-                            gamemanager.water++;
-
-
-                        }
-
-                        if (gameObject.tag == "grass")
-                        {
-
-                            gamemanager.grass++;
-
-
-                        }
-                        isChoose = true;
-                    }
-                }
-                else if (isChoose == true)//再次点击该牌取消出牌
-                {
-                    createCard.createNumber--;
-                    if (this.gameObject.tag == "fire")
-                    {
-                        gamemanager.fire--;
-                    }
-
-                    if (gameObject.tag == "water")
-                    {
-                        gamemanager.water--;
-                    }
-
-                    if (gameObject.tag == "grass")
-                    {
-                        gamemanager.grass--;
-                    }
-                    chehui();
-                    isChoose = false;
-                }
+                ToggleSelection();
             }
         }
-        
-
     }
+
     Vector3 restingScale;
     float hoverScale = 1f;
 

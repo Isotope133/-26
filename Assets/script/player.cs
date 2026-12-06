@@ -21,6 +21,25 @@ public class player : MonoBehaviour
     float t;
     string loadedCardName;
 
+    public bool IsAvailable => string.IsNullOrEmpty(theColor) || theColor == "1";
+
+    public void AssignSelection(string element, string selectedName, Sprite sprite)
+    {
+        theColor = element;
+        loadedCardName = cardName = selectedName;
+        Image image = GetComponent<Image>();
+        image.sprite = sprite;
+        image.color = Color.white;
+    }
+
+    public void ClearSelection()
+    {
+        loadedCardName = cardName = theColor = single = null;
+        ATK = 0;
+        Image image = GetComponent<Image>();
+        image.sprite = null;
+        image.color = Color.clear;
+    }
     // Start is called before the first frame update
     void Start()
     {
@@ -62,7 +81,8 @@ public class player : MonoBehaviour
             GetComponent<Image>().sprite = Resources.Load<Sprite>(cardName);
             GetComponent<Image>().color = new Vector4(1, 1, 1, 1);
             loadedCardName = cardName;
-        }        if (gamemanager.state == gamemanager.gamestate.playing)
+        }
+        if (gamemanager.state == gamemanager.gamestate.playing)
         {
             compare();
         }
