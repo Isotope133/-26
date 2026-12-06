@@ -5,39 +5,37 @@ using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
-public class Rightclick : MonoBehaviour,IPointerEnterHandler,IPointerDownHandler,IPointerUpHandler
+public class Rightclick : MonoBehaviour,IPointerDownHandler,IPointerUpHandler
 {
-    createCard createCard;
+    CanvasGroup visibility;
+    bool displaying;
     public TextAsset CardInformation;
     public GameObject info, my, eneimg;
-    string[] Cardinf;
+
     public TextMeshProUGUI infotext;
     public Sprite F, G, W;
-    string cardName, cardDescription;
+
     // Start is called before the first frame update
     void Start()
     {
         info = GameObject.Find("Information");
         if (info != null )
         {
+            visibility = info.GetComponent<CanvasGroup>();
+            if (visibility == null)
+            {
+                visibility = info.AddComponent<CanvasGroup>();
+                visibility.alpha = 0;
+            }
+            visibility.blocksRaycasts = false;
             my = info.transform.GetChild(2).gameObject;
             eneimg = info.transform.GetChild(1).gameObject;
             infotext = info.transform.GetChild(0).GetComponent<TextMeshProUGUI>();
         }
     }
 
-    // Update is called once per frame
-    void Update()
+    void RefreshDescription()
     {
-
-
-    }
-    
-    
-    public void OnPointerEnter(PointerEventData eventData)
-    {
-        //���Ŀ���ͼƬ
-        //F սʿ G ��ʦ W ��ʿ
         if (tag == "fire")
         {
             my.GetComponent<Image>().sprite = F;
@@ -76,25 +74,38 @@ public class Rightclick : MonoBehaviour,IPointerEnterHandler,IPointerDownHandler
     }
     public void OnPointerDown(PointerEventData eventData)
     {
-        if (eventData.button == PointerEventData.InputButton.Right)
-        {
-            //�ƶ����������Ͻ�
-            Vector3 newPosition = transform.position;
-            newPosition.x += 200;
-            newPosition.y += 140;
+        if (eventData.button != PointerEventData.InputButton.Right || !visibility) return;
+        var panel = (RectTransform)info.transform;
+        var parent = (RectTransform)panel.parent;
+        Vector2 pointer;
+        if (!RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, eventData.position,
+            eventData.pressEventCamera, out pointer)) return;
 
-            info.GetComponent<RectTransform>().position = newPosition;
-        }
+        RefreshDescription();
+        Rect bounds = parent.rect;
+        Rect box = panel.rect;
+        const float gap = 12f;
+        float left = pointer.x + gap;
+        if (left + box.width > bounds.xMax) left = pointer.x - gap - box.width;
+        float bottom = pointer.y + gap;
+        if (bottom + box.height > bounds.yMax) bottom = pointer.y - gap - box.height;
+        left = Mathf.Clamp(left, bounds.xMin, Mathf.Max(bounds.xMin, bounds.xMax - box.width));
+        bottom = Mathf.Clamp(bottom, bounds.yMin, Mathf.Max(bounds.yMin, bounds.yMax - box.height));
+        panel.localPosition = new Vector3(left - box.xMin, bottom - box.yMin, panel.localPosition.z);
+        visibility.alpha = 1;
+        displaying = true;
     }
 
     public void OnPointerUp(PointerEventData eventData)
     {
-        if (eventData.button == PointerEventData.InputButton.Right)
-        {
-            info.GetComponent<RectTransform>().position = new Vector3(-1184, -145, 0);
-        }
+        if (eventData.button == PointerEventData.InputButton.Right) Hide();
     }
 
-}
-    
+    void OnDisable() { Hide(); }
 
+    void Hide()
+    {
+        if (displaying && visibility) visibility.alpha = 0;
+        displaying = false;
+    }
+}
