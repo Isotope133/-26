@@ -45,6 +45,7 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
         Quaternion facing = canvas.renderMode == RenderMode.ScreenSpaceOverlay || camera == null
             ? canvas.transform.rotation : camera.transform.rotation;
         text.rectTransform.rotation = facing * Quaternion.Euler(0f, 0f, Mathf.Atan(0.35f) * Mathf.Rad2Deg);
+        selectionSeal = SelectionSeal.Create(text, tag);
     }
     // Update is called once per frame
     void Update()
@@ -70,6 +71,7 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
 
         }
     }
+    SelectionSeal selectionSeal;
     player[] slots;
     static readonly string[] SlotLabels = { "I", "II", "III" };
 
@@ -96,6 +98,7 @@ public class attackCard : MonoBehaviour, IPointerClickHandler, IPointerEnterHand
             createCard.createNumber++;
         }
 
+        selectionSeal.gameObject.SetActive(isChoose);
         gamemanager.fire = gamemanager.water = gamemanager.grass = 0;
         foreach (player slot in slots)
         {
