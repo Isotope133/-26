@@ -9,7 +9,7 @@ public class Single : MonoBehaviour
     public int ATK;
     public string single;
     public player PL;
-    bool SingleButtom=true;
+
     public TextMeshProUGUI TextAtk;
     
     // Start is called before the first frame update
@@ -36,17 +36,9 @@ public class Single : MonoBehaviour
             ATK= PL.ATK;
             single= PL.single;
         }
-        if (GM.GetComponent<gamemanager>().state == gamemanager.gamestate.singlePhase)
-        {
-            if (SingleButtom == true)
-            {
-                Effect();
-                SingleButtom = false;
-            }
-        }
-        if (GM.GetComponent<gamemanager>().state == gamemanager.gamestate.end) { SingleButtom = true; }
     }
-    void Effect()
+
+    public IEnumerator ApplyEffect(gamemanager game)
     {
         //斩击效果
         if (single == "Slash(Clone)") { print("Slash"); }
@@ -77,7 +69,7 @@ public class Single : MonoBehaviour
         if (single == "LayonHand(Clone)")
         {
             print("LayOnHand");
-            GM.GetComponent<gamemanager>().playerlife += 2;
+            yield return game.ShowHealthEffect(2, 0, GameSettings.Pick("Lay on Hands", "圣疗术"));
         }
         //神圣打击效果
         if (single == "DivineStrike(Clone)") 
@@ -99,7 +91,7 @@ public class Single : MonoBehaviour
         if (single == "WitchBolt(Clone)") 
         {
             print("WitchBolt");
-            GM.GetComponent<gamemanager>().enemylife -= 2;
+            yield return game.ShowHealthEffect(0, -2, GameSettings.Pick("Witch Bolt", "巫术箭"));
         }
         //火球术效果
         if (single == "FireBall(Clone)")

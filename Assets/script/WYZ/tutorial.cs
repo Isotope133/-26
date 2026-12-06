@@ -44,7 +44,7 @@ public class tutorial : MonoBehaviour
             if(gamemanager.c3)
             {
                 gameObject.SetActive(true);
-                text.text = GameSettings.Pick("Cards clash in order I, II, III. Win more lanes to strike with your combined attack. Add fire and extra attacks, multiply, then subtract shield. On a tie both sides lose 1 HP.", "三组按 I、II、III 交锋。赢得更多对位的一方用三张牌的总攻击出击：加上火焰和额外攻击，再翻倍（如有），最后扣除护盾。平局双方各失去 1 点生命。");
+                text.text = GameSettings.Pick("Cards clash in order I, II, III. Win more lanes to strike with your combined attack. Add fire and extra attacks, multiply, then subtract shield. A tied round costs both sides 1 HP. Burn and healing resolve after the hit. If both finish at 0 HP or below, the match is a draw.", "三组按 I、II、III 交锋。赢得更多对位的一方用三张牌的总攻击出击：加上火焰和额外攻击，再翻倍（如有），最后扣除护盾。本轮平手双方各扣 1 血。主攻击后依次结算灼烧、治疗，最后判胜负；双方生命均不高于 0 时整局平局。");
             }
            
         }

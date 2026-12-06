@@ -16,7 +16,7 @@ public class LifeSystem : MonoBehaviour
 
     TextMeshProUGUI hitLabel;
 
-    public void ShowHit(int damage)
+    public void ShowChange(int delta, string source)
     {
         if (hitLabel == null)
         {
@@ -24,7 +24,7 @@ public class LifeSystem : MonoBehaviour
             hitLabel = obj.GetComponent<TextMeshProUGUI>();
             hitLabel.rectTransform.SetParent(Ugui.rectTransform, false);
             hitLabel.rectTransform.anchorMin = hitLabel.rectTransform.anchorMax = new Vector2(0.5f, 1f);
-            hitLabel.rectTransform.sizeDelta = new Vector2(Ugui.fontSize * 5f, Ugui.fontSize * 1.8f);
+            hitLabel.rectTransform.sizeDelta = new Vector2(Ugui.fontSize * 10f, Ugui.fontSize * 1.8f);
             hitLabel.font = Ugui.font;
             hitLabel.fontSize = Ugui.fontSize * 1.35f;
             hitLabel.fontStyle = FontStyles.Bold;
@@ -35,8 +35,8 @@ public class LifeSystem : MonoBehaviour
             shadow.effectDistance = new Vector2(1f, -2f);
         }
         StopAllCoroutines();
-        hitLabel.text = damage == 0 ? "0" : "-" + damage;
-        hitLabel.color = damage == 0 ? new Color32(165, 218, 245, 255) : new Color32(255, 157, 114, 255);
+        hitLabel.text = source + " " + (delta > 0 ? "+" : "") + delta;
+        hitLabel.color = delta > 0 ? new Color32(145, 235, 168, 255) : delta == 0 ? new Color32(165, 218, 245, 255) : new Color32(255, 157, 114, 255);
         StartCoroutine(FloatHit());
     }
 
@@ -58,14 +58,14 @@ public class LifeSystem : MonoBehaviour
         if (this.gameObject.tag == "Enemylife")
         {
             life = GM.enemylife;
-            Ugui.text = "Life:" + " " + GM.enemylife.ToString();
+            Ugui.text = GameSettings.Pick("Life ", "生命 ") + GM.enemylife.ToString();
         }
         else if (this.gameObject.tag == "Playerlife")
         {
             life = GM.playerlife;
-            Ugui.text = "Life:" + " " + GM.playerlife.ToString();
+            Ugui.text = GameSettings.Pick("Life ", "生命 ") + GM.playerlife.ToString();
         }
-        if (life<=0) { Icon.sprite = Dead; }
+        if (GM.canOver && life <= 0) { Icon.sprite = Dead; }
         if (GM.canOver == true && Icon.sprite != Dead) { Icon.sprite = Win; }
     }
 }

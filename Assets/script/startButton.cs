@@ -76,7 +76,7 @@ public class startButton : MonoBehaviour
         }
         else if(gamemanager.state == gamemanager.gamestate.gameover)
         {
-            SceneManager.LoadScene("Tianyitest 1");
+            SceneManager.LoadScene(gamemanager.GameEnd == "Draw" ? "Start" : "Tianyitest 1");
         }
     }
 

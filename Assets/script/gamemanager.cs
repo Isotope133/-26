@@ -23,7 +23,7 @@ public class gamemanager : MonoBehaviour
     public int enemylife = 20, playerlife = 10;
     public int playerDamage, enemyDamage;
     public int magicNum;
-    bool canDamage;
+    chain marks;
     public TextMesh e1, e2, e3;
     magicManager magicManager;
     int[] odd = {1, 3, 5, 7, 9, 11};
@@ -31,7 +31,7 @@ public class gamemanager : MonoBehaviour
     public bool canO, canE;
     public int beiLv;//双方的伤害的倍率
     public int f,w,g;
-    string over;//游戏结束告知输赢
+
     public bool canOver;
     public TextMeshProUGUI winOrLose;
     public TextMeshProUGUI chainText;
@@ -53,8 +53,9 @@ public class gamemanager : MonoBehaviour
         Application.targetFrameRate = 60;
         state = gamestate.beforeStart;
         enemylife = 30; playerlife = 10;
-        canDamage = true;
+
         state3 = gamestate3.none;
+        marks = GetComponent<chain>();
         magicManager = GetComponent<magicManager>();
         image = GameObject.Find("Image");
         color = image.GetComponent<Image>().color;
@@ -91,7 +92,6 @@ public class gamemanager : MonoBehaviour
             }
             else
                 canStart = false;
-            canDamage = true;
             chainT();
             c1 = false;
             if (c2)
@@ -125,11 +125,6 @@ public class gamemanager : MonoBehaviour
         {
             text.text = GameSettings.Pick("Battle End", "战斗结束");
             drawCard = 0;
-            if (canDamage)
-            {
-                canDamage = false;
-                StartCoroutine(ShowAttack());
-            }
         }
         if(state == gamestate.beforeStart)
         {
@@ -145,53 +140,50 @@ public class gamemanager : MonoBehaviour
             win = 0;
             lose = 0;
             canStart = false;
-            canDamage = false;
+
             doubleattack = 0;
         }
-        //text.text = state.ToString();
-        //////////////////////////////////////////////////////////////////////////////////////
-        if(state != gamestate.gameover && !showingAttack)
-        {
-            if(playerlife <= 0)
-            {
-                canOver = true;
-                over = "you lose";
-                GameEnd = "PlayerLose";
-                state = gamestate.gameover;
-            }
-            if (enemylife <= 0)
-            {
-                canOver = true;
-                over = "you win";
-                GameEnd = "PlayerWin";
-                state = gamestate.gameover;
-            }
-        }
-        if(state == gamestate.gameover)
-        {
-            winOrLose.text = over;
-            if (GameEnd == "PlayerLose")
-            {
-                SceneManager.LoadScene("Lose");
-
-            }
-            if (GameEnd == "PlayerWin")
-            {
-                SceneManager.LoadScene("Win");
-
-            }
-        }
     }
-    LifeSystem[] lifeDisplays;
-    void ShowHit(string targetTag, int amount)
+
+    void FinishRound()
     {
+        if (playerlife > 0 && enemylife > 0) return;
+        canOver = true;
+        state = gamestate.gameover;
+        if (playerlife <= 0 && enemylife <= 0)
+        {
+            GameEnd = "Draw";
+            winOrLose.text = GameSettings.Pick("Draw", "平局");
+            chainText.text = GameSettings.Pick("Both defeated · NEXT to return", "双方同时倒下 · 点击 NEXT 返回");
+            return;
+        }
+        bool victory = enemylife <= 0;
+        GameEnd = victory ? "PlayerWin" : "PlayerLose";
+        SceneManager.LoadScene(victory ? "Win" : "Lose");
+    }
+
+    LifeSystem[] lifeDisplays;
+    void ChangeHealth(bool playerSide, int delta, string source)
+    {
+        if (playerSide) playerlife += delta;
+        else enemylife += delta;
         if (lifeDisplays == null) lifeDisplays = FindObjectsOfType<LifeSystem>();
+        string target = playerSide ? "Playerlife" : "Enemylife";
         foreach (var display in lifeDisplays)
-            if (display.GM == this && display.CompareTag(targetTag)) display.ShowHit(amount);
+            if (display.GM == this && display.CompareTag(target)) display.ShowChange(delta, source);
+    }
+
+    public IEnumerator ShowHealthEffect(int playerDelta, int enemyDelta, string source)
+    {
+        if (playerDelta == 0 && enemyDelta == 0) yield break;
+        chainText.text = source;
+        if (playerDelta != 0) ChangeHealth(true, playerDelta, source);
+        if (enemyDelta != 0) ChangeHealth(false, enemyDelta, source);
+        yield return new WaitForSecondsRealtime(0.75f);
     }
 
     bool showingAttack;
-    public bool CanLeaveBattleEnd => !canDamage && !showingAttack;
+    public bool CanLeaveBattleEnd => state == gamestate.end && !showingAttack;
     int shieldUsed;
 
     public void BeginClashes()
@@ -205,10 +197,27 @@ public class gamemanager : MonoBehaviour
     {
         win = lose = 0;
         image.GetComponent<Image>().color = color;
+        showingAttack = true;
+        marks.ApplyRoundMarks(this);
+        yield return player1.GetComponent<Single>().ApplyEffect(this);
+        yield return player2.GetComponent<Single>().ApplyEffect(this);
+        yield return player3.GetComponent<Single>().ApplyEffect(this);
         yield return Clash(player1, enemy1, "I");
         yield return Clash(player2, enemy2, "II");
         yield return Clash(player3, enemy3, "III");
-        state = grass == 3 || enemyGrass == 3 ? gamestate.chain1 : gamestate.chain2;
+        if (grass == 3 || enemyGrass == 3)
+        {
+            int total = marks.ConsumeMarks();
+            yield return ShowHealthEffect(enemyGrass == 3 ? -total : 0, grass == 3 ? -total : 0,
+                GameSettings.Pick("Grass chain", "三草引爆"));
+        }
+        PrepareAttack(ref marks.shield, ref marks.eShield);
+        state = gamestate.end;
+        yield return ShowAttack();
+        yield return ShowHealthEffect(-marks.eBurn, -marks.burn, GameSettings.Pick("Burn", "灼烧"));
+        yield return ShowHealthEffect(marks.heal, marks.eHeal, GameSettings.Pick("Healing", "治疗"));
+        FinishRound();
+        showingAttack = false;
     }
 
     IEnumerator Clash(GameObject ally, GameObject foe, string numeral)
@@ -260,17 +269,15 @@ public class gamemanager : MonoBehaviour
 
     IEnumerator ShowAttack()
     {
-        showingAttack = true;
         image.GetComponent<Image>().color = color;
         Vector3 normalScale = chainText.rectTransform.localScale;
         if (win == lose)
         {
             state2 = gamestate2.draw;
             chainText.text = GameSettings.Pick("Draw: both sides lose <b>1</b> HP", "平局：双方各失去 <b>1</b> 点生命");
-            ShowHit("Playerlife", 1);
-            ShowHit("Enemylife", 1);
-            playerlife--;
-            enemylife--;
+            string source = GameSettings.Pick("Tie", "平手");
+            ChangeHealth(true, -1, source);
+            ChangeHealth(false, -1, source);
         }
         else
         {
@@ -280,13 +287,10 @@ public class gamemanager : MonoBehaviour
             string target = playerWon ? GameSettings.Pick("Enemy", "敌方") : GameSettings.Pick("Player", "我方");
             string block = shieldUsed > 0 ? GameSettings.Pick("Blocked ", "护盾抵消 ") + shieldUsed + "   " : "";
             chainText.text = block + target + "  <size=125%><b>" + (damage > 0 ? "-" : "") + damage + "</b></size> HP";
-            if (playerWon) enemylife -= damage;
-            else playerlife -= damage;
-            ShowHit(playerWon ? "Enemylife" : "Playerlife", damage);
+            ChangeHealth(!playerWon, -damage, damage == 0 ? GameSettings.Pick("No damage", "无伤害") : GameSettings.Pick("Attack", "攻击"));
         }
         yield return PulseResult(normalScale);
         yield return new WaitForSecondsRealtime(0.35f);
-        showingAttack = false;
     }
 
     IEnumerator PulseResult(Vector3 normalScale)
