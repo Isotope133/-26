@@ -38,10 +38,18 @@ public sealed class DealFlip : MonoBehaviour
         rect.offsetMin = rect.offsetMax = Vector2.zero;
         var image = flip.back.GetComponent<Image>();
         image.sprite = cardBackSprite;
+        if (!foilMaterial)
+        {
+            Shader shader = Resources.Load<Shader>("CardBackFoil");
+            if (shader && shader.isSupported)
+                foilMaterial = new Material(shader) { hideFlags = HideFlags.DontSave };
+        }
+        if (foilMaterial) image.material = foilMaterial;
         image.raycastTarget = false;
         return flip;
     }
 
+    static Material foilMaterial;
     static Sprite cardBackSprite;
     public static IEnumerator RevealBatch(List<DealFlip> batch)
     {
