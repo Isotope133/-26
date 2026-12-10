@@ -29,33 +29,20 @@ public sealed class DealFlip : MonoBehaviour
         flip.previousRaycasts = flip.input.blocksRaycasts;
         flip.input.blocksRaycasts = false;
 
-        RectTransform frame = Panel(card.transform, "Card back", 0f, new Color32(230, 199, 139, 255));
-        flip.back = frame.gameObject;
-        var inset = Panel(frame, "Enamel", 0.025f, new Color32(35, 55, 70, 255));
-        var border = Panel(inset, "Fine border", 0.065f, new Color32(182, 156, 111, 255));
-        var field = Panel(border, "Field", 0.012f, new Color32(46, 69, 83, 255));
-        var diamond = Panel(field, "Seal", 0.5f, new Color32(230, 199, 139, 255));
-        float size = Mathf.Min(((RectTransform)card.transform).rect.width, ((RectTransform)card.transform).rect.height) * 0.19f;
-        diamond.sizeDelta = Vector2.one * size;
-        diamond.localRotation = Quaternion.Euler(0, 0, 45);
-        Panel(diamond, "Inset", 0.14f, new Color32(52, 83, 92, 255));
+        if (!cardBackSprite) cardBackSprite = Resources.Load<Sprite>("CompassCardBack");
+        flip.back = new GameObject("Card back", typeof(RectTransform), typeof(Image));
+        var rect = (RectTransform)flip.back.transform;
+        rect.SetParent(card.transform, false);
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = rect.offsetMax = Vector2.zero;
+        var image = flip.back.GetComponent<Image>();
+        image.sprite = cardBackSprite;
+        image.raycastTarget = false;
         return flip;
     }
 
-    static RectTransform Panel(Transform parent, string name, float inset, Color color)
-    {
-        var obj = new GameObject(name, typeof(RectTransform), typeof(Image));
-        var rect = (RectTransform)obj.transform;
-        rect.SetParent(parent, false);
-        rect.anchorMin = Vector2.one * inset;
-        rect.anchorMax = Vector2.one * (1f - inset);
-        rect.offsetMin = rect.offsetMax = Vector2.zero;
-        var image = obj.GetComponent<Image>();
-        image.color = color;
-        image.raycastTarget = false;
-        return rect;
-    }
-
+    static Sprite cardBackSprite;
     public static IEnumerator RevealBatch(List<DealFlip> batch)
     {
         yield return null;
