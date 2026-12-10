@@ -1,6 +1,23 @@
 /// <summary>Pure battle calculations shared by both sides.</summary>
 public static class BattleRules
 {
+    public readonly struct LaneScore
+    {
+        public readonly int Result, PlayerWins, EnemyWins;
+
+        LaneScore(int result, int playerWins, int enemyWins)
+        {
+            Result = result;
+            PlayerWins = playerWins;
+            EnemyWins = enemyWins;
+        }
+
+        public LaneScore Next(string player, string enemy)
+        {
+            int result = Compare(player, enemy);
+            return new LaneScore(result, PlayerWins + (result > 0 ? 1 : 0), EnemyWins + (result < 0 ? 1 : 0));
+        }
+    }
     // Same elements tie. Positive means the player's card wins this lane.
     public static int Compare(string player, string enemy)
     {

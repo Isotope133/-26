@@ -202,9 +202,20 @@ public class gamemanager : MonoBehaviour
         yield return player1.GetComponent<Single>().ApplyEffect(this);
         yield return player2.GetComponent<Single>().ApplyEffect(this);
         yield return player3.GetComponent<Single>().ApplyEffect(this);
-        yield return Clash(player1, enemy1, "I");
-        yield return Clash(player2, enemy2, "II");
-        yield return Clash(player3, enemy3, "III");
+        GameObject[] allies = { player1, player2, player3 };
+        GameObject[] foes = { enemy1, enemy2, enemy3 };
+        string[] numerals = { "I", "II", "III" };
+        var scores = new BattleRules.LaneScore[allies.Length];
+        var score = new BattleRules.LaneScore();
+        for (int i = 0; i < allies.Length; i++)
+        {
+            score = score.Next(allies[i].GetComponent<player>().theColor, foes[i].GetComponent<enemy>().color);
+            scores[i] = score;
+        }
+        win = score.PlayerWins;
+        lose = score.EnemyWins;
+        for (int i = 0; i < allies.Length; i++)
+            yield return Clash(allies[i], foes[i], numerals[i], scores[i]);
         if (grass == 3 || enemyGrass == 3)
         {
             int total = marks.ConsumeMarks();
@@ -220,29 +231,27 @@ public class gamemanager : MonoBehaviour
         showingAttack = false;
     }
 
-    IEnumerator Clash(GameObject ally, GameObject foe, string numeral)
+    IEnumerator Clash(GameObject ally, GameObject foe, string numeral, BattleRules.LaneScore score)
     {
         Transform a = ally.transform, b = foe.transform;
         Vector3 homeA = a.position, homeB = b.position;
-        int result = BattleRules.Compare(ally.GetComponent<player>().theColor, foe.GetComponent<enemy>().color);
+        int result = score.Result;
         chainText.text = numeral;
         const float impact = 0.24f;
         const float duration = 0.65f;
-        bool scored = false;
+        bool revealed = false;
         for (float t = 0; ; t += Time.unscaledDeltaTime)
         {
             float reach = t < impact ? Mathf.SmoothStep(0, 1, t / impact)
                 : 1 - Mathf.SmoothStep(0, 1, (t - impact) / 0.22f);
             a.position = Vector3.Lerp(homeA, homeB, reach * (result < 0 ? 0.12f : 0.36f));
             b.position = Vector3.Lerp(homeB, homeA, reach * (result > 0 ? 0.12f : 0.36f));
-            if (!scored && t >= impact)
+            if (!revealed && t >= impact)
             {
-                scored = true;
-                if (result > 0) win++;
-                if (result < 0) lose++;
+                revealed = true;
                 string outcome = result == 0 ? GameSettings.Pick("Tie", "平手")
                     : result > 0 ? GameSettings.Pick("Player wins", "我方胜") : GameSettings.Pick("Enemy wins", "敌方胜");
-                chainText.text = numeral + "   " + outcome + "   " + win + " : " + lose;
+                chainText.text = numeral + "   " + outcome + "   " + score.PlayerWins + " : " + score.EnemyWins;
             }
             if (t >= duration) break;
             yield return null;
