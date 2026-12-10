@@ -64,6 +64,7 @@ public class createMagic : MonoBehaviour
 
     void create()
     {
+        var dealt = new List<DealFlip>();
         //while(transform.childCount < existNum2 + createNum)
         int created = 0;
         while (created < createNum)
@@ -91,10 +92,12 @@ public class createMagic : MonoBehaviour
                 continue;
             }
             cardObject = Instantiate(prefab, transform);
+            dealt.Add(DealFlip.Cover(cardObject));
             cardObject.GetComponent<magicCard>().information = selectedCard;
             LeftCardlist.Remove(selectedCard);
             existNum++;
             created++;
         }
+        if (dealt.Count > 0) StartCoroutine(DealFlip.RevealBatch(dealt));
     }
 }

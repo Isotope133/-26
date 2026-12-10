@@ -63,6 +63,7 @@ public class createCard : MonoBehaviour
     }
     void create()
     {
+        var dealt = new List<DealFlip>();
         while (transform.childCount < (a + (createNumber)))
         {
             if (LeftCardlist.Count == 0)
@@ -92,6 +93,7 @@ public class createCard : MonoBehaviour
                 continue;
             }
             cardObject = Instantiate(prefab, transform);
+            dealt.Add(DealFlip.Cover(cardObject));
             cardObject.GetComponent<attackCard>().imformation = selectedCard;
             if (cardObject != null)
             {
@@ -102,5 +104,6 @@ public class createCard : MonoBehaviour
 
 
         }
+        if (dealt.Count > 0) StartCoroutine(DealFlip.RevealBatch(dealt));
     }
 }
